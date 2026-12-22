@@ -1,0 +1,40 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Unit test / coverage / linter / type-checker caches
+.pytest_cache/
+.coverage
+htmlcov/
+.ruff_cache/
+.mypy_cache/
+
+# Environment variables and secrets
+.env
+*.env
+
+# Generated data, spreadsheets, and temporary debug files
+*.xlsx
+*.csv
+debug_*.txt
+
+# Windows & editor artifacts
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+
+pyautogui/practice/
