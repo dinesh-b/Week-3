@@ -1,0 +1,514 @@
+{
+  "name": "Send Email",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "6aa9dbe3-538d-4634-8fbf-8dc209e81dde",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1vIOyTXuOKVg4-YEnPotgybg8UFs-E8JoiLLSQp5_wW0",
+          "mode": "list",
+          "cachedResultName": "students_enrollment_input",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vIOyTXuOKVg4-YEnPotgybg8UFs-E8JoiLLSQp5_wW0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vIOyTXuOKVg4-YEnPotgybg8UFs-E8JoiLLSQp5_wW0/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "525a0d4c-4b88-4388-adfd-bdbe9a6e8d8d",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "P7hTaWwc1LuauIdI",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=Clean and standardize the following student enrollment record. Follow these rules strictly:\n1. Name, Course, City: Convert to proper Title Case.\n2. Phone: Must be exactly 10 digits (strip spaces, dashes, or country codes if needed). If it is not 10 digits after stripping non-digits, set Phone to \"Invalid\".\n3. Enrolled_Date: Convert to YYYY-MM-DD format.\n4. Fee_Paid: Convert to a JSON boolean (true or false).\n\nInput record:\nStudent_ID: {{ $json.Student_ID }}\nName: {{ $json.Name }}\nEmail: {{ $json.Email }}\nPhone: {{ $json.Phone }}\nCourse: {{ $json.Course }}\nFee_Paid: {{ $json.Fee_Paid }}\nCity: {{ $json.City }}\nEnrolled_Date: {{ $json.Enrolled_Date }}\n\nReturn ONLY valid JSON with these exact keys: Student_ID, Name, Email, Phone, Course, Fee_Paid, City, Enrolled_Date. Do not include markdown formatting or extra text.\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        0
+      ],
+      "id": "2ba5ed5a-effe-4d22-8167-2e6c2ba56674",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "d1IgfpW0DqqdrPwB",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => {\n  const rawText = item.json.output[0].content[0].text;\n  const cleaned = rawText.replace(/```json|```/g, '').trim();\n  return { json: JSON.parse(cleaned) };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        0
+      ],
+      "id": "1e03cf5b-cdeb-4e72-8bea-b248a80d82f6",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "274c6e84-dc2b-4d86-84dc-f145b86c99c8",
+              "leftValue": "={{ $json.Fee_Paid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "0d1ad992-44bf-401e-9b58-a860b079bf8e",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1mpykArlPMBPNnpVNhrabVv2zxjT0rcE6CqOIFDu0tvQ",
+          "mode": "list",
+          "cachedResultName": "students_paid",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mpykArlPMBPNnpVNhrabVv2zxjT0rcE6CqOIFDu0tvQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1mpykArlPMBPNnpVNhrabVv2zxjT0rcE6CqOIFDu0tvQ/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Student_ID",
+              "displayName": "Student_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Course",
+              "displayName": "Course",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Fee_Paid",
+              "displayName": "Fee_Paid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "City",
+              "displayName": "City",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Enrolled_Date",
+              "displayName": "Enrolled_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1248,
+        -96
+      ],
+      "id": "57196675-68f3-437e-bfd9-82b9081f639e",
+      "name": "Paid Students",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "P7hTaWwc1LuauIdI",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1O0KmAe9Mx3PA3aESWglfr7K9-4cCLW_SoEinvX-WlGc",
+          "mode": "list",
+          "cachedResultName": "students_unpaid",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1O0KmAe9Mx3PA3aESWglfr7K9-4cCLW_SoEinvX-WlGc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1O0KmAe9Mx3PA3aESWglfr7K9-4cCLW_SoEinvX-WlGc/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Student_ID",
+              "displayName": "Student_ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Course",
+              "displayName": "Course",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Fee_Paid",
+              "displayName": "Fee_Paid",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "City",
+              "displayName": "City",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Enrolled_Date",
+              "displayName": "Enrolled_Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1248,
+        96
+      ],
+      "id": "6ede16b2-0483-47c5-b6fa-81f536139c35",
+      "name": "Unpaid Students",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "P7hTaWwc1LuauIdI",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const lines = items.map((item, i) => {\n  const s = item.json;\n  return `${i + 1}. ${s.Name} (${s.Student_ID}) | Course: ${s.Course} | Phone: ${s.Phone} | Email: ${s.Email} | City: ${s.City} | Enrolled: ${s.Enrolled_Date}`;\n});\n\nconst body = `Hello Dinesh,\n\nPlease find below the list of students who have not yet paid their fees (${items.length} total):\n\n${lines.join('\\n')}\n\nBest regards,\nAutomated Student Enrollment System`;\n\nreturn [{ json: { subject: 'List of students not paid the fee', body } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1472,
+        96
+      ],
+      "id": "3d64e68e-9751-49a7-a624-79703cbcd0eb",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "sendTo": "er.dinesh@gmail.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1696,
+        96
+      ],
+      "id": "ba3ddc14-465f-4a3e-888a-87db802153bf",
+      "name": "Send a message",
+      "webhookId": "416aaeff-66a1-4e95-962d-4fb16aa1b982",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "bBdelLF43EIvoQ51",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Paid Students",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Unpaid Students",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unpaid Students": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "b33c91ee-0287-4457-9c59-71f9eea89513",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1e306de25c82bfaa982872127c746edfd28efb1ba950b5d90f97abb7b0d0b9d8"
+  },
+  "nodeGroups": [],
+  "id": "8WDTGfs7OpYBplBp",
+  "tags": []
+}

@@ -1,0 +1,374 @@
+{
+  "name": "ETL Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1VEalYmzuDPtvfrdKbK6TkSXdKsevXQXl",
+          "mode": "list",
+          "cachedResultName": "ETL_Files",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1VEalYmzuDPtvfrdKbK6TkSXdKsevXQXl"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "79687074-5cbe-4c4a-ac2d-e00d9c732634",
+      "name": "Google Drive Trigger",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "WJZy3d9zNxS7bKwT",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $('Google Drive Trigger').item.json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        224,
+        0
+      ],
+      "id": "2e6a4b07-dfa6-465a-a88a-0ffa5ec453bf",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "WJZy3d9zNxS7bKwT",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "9ca100b3-f7f9-4cf4-83e9-ee2893cc96ea",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Clean and normalize the following student enrollment record using these exact rules:\n\n1. Phone: Strip all spaces, dashes, or non-digit characters. If the resulting phone number is NOT exactly 10 digits (including if it is empty or missing), keep it as \"\" and set \"is_valid\" to false with \"invalid_phone\" in \"validation_errors\".\n2. Casing:\n   - student_id: UPPERCASE (e.g., \"STU1002\")\n   - name, course, fee_paid: Title Case (e.g., \"Priya S\", \"Machine Learning\", \"No\")\n   - city: Title Case (e.g., \"Coimbatore\"). If blank, empty, or null, set it to null, set \"is_valid\" to false, and add \"missing_city\" to \"validation_errors\".\n   - email: lowercase\n3. Email: Trim whitespace and lowercase.\n   - If email is missing, empty, or null, set it to \"No Email\" (do NOT flag as invalid).\n   - If email IS provided, check that it is in a proper format (e.g., name@domain.com with no spaces). If it is NOT a valid email format, keep the trimmed lowercase value, set \"is_valid\" to false, and add \"invalid_email\" to \"validation_errors\".\n4. Enrolled Date: Format as YYYY-MM-DD (e.g., \"2025-05-06\"). If missing or unparseable, set to null and add \"invalid_enrolled_date\" to \"validation_errors\" (and set \"is_valid\" to false).\n5. General: Trim extra leading/trailing spaces on all string fields. Do not invent facts.\n\nReturn ONLY a valid JSON object with no markdown fences and no extra explanation text:\n{\n  \"student_id\": \"...\",\n  \"name\": \"...\",\n  \"email\": \"...\",\n  \"phone\": \"...\",\n  \"course\": \"...\",\n  \"fee_paid\": \"...\",\n  \"city\": \"...\",\n  \"enrolled_date\": \"...\",\n  \"is_valid\": true,\n  \"validation_errors\": []\n}\n\nInput record:\n{{ JSON.stringify($json) }}\n",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        672,
+        0
+      ],
+      "id": "b407fa4e-54d7-405e-ae67-e98a67245316",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        608,
+        208
+      ],
+      "id": "e1f2f2eb-29f5-4fe1-96fe-98a3639d6bad",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "d1IgfpW0DqqdrPwB",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "function extractJsonFromText(raw) {\n  if (!raw) return {};\n  if (typeof raw === 'object') {\n    if (raw.output && typeof raw.output === 'object') return raw.output;\n    if (typeof raw.text === 'string') return extractJsonFromText(raw.text);\n    return raw;\n  }\n\n  const fenceMatch = raw.match(/```(?:json)?\\s*([\\s\\S]*?)\\s*```/i);\n  const candidate = fenceMatch ? fenceMatch[1] : raw;\n\n  try {\n    return JSON.parse(candidate.trim());\n  } catch {\n    const braceMatch = candidate.match(/\\{[\\s\\S]*\\}/);\n    if (braceMatch) {\n      try {\n        return JSON.parse(braceMatch[0]);\n      } catch {}\n    }\n    return {};\n  }\n}\n\nfunction toTitleCase(str) {\n  if (!str) return null;\n  const trimmed = String(str).trim();\n  if (!trimmed) return null;\n  return trimmed\n    .toLowerCase()\n    .replace(/\\b\\w/g, (c) => c.toUpperCase());\n}\n\nconst emailRegex = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;\nconst dateRegex = /^\\d{4}-\\d{2}-\\d{2}$/;\n\nreturn items.map((item) => {\n  const j = item.json ?? {};\n  const parsed = extractJsonFromText(j.text ?? j.output ?? j);\n\n  const studentId = parsed.student_id\n    ? String(parsed.student_id).trim().toUpperCase() || null\n    : null;\n  const name = toTitleCase(parsed.name);\n  const course = toTitleCase(parsed.course);\n  const city = toTitleCase(parsed.city);\n  const feePaid = toTitleCase(parsed.fee_paid);\n\n  const rawEmail = parsed.email ? String(parsed.email).trim() : '';\n  const email =\n    rawEmail && rawEmail.toLowerCase() !== 'null'\n      ? rawEmail.toLowerCase() === 'no email'\n        ? 'No Email'\n        : rawEmail.toLowerCase()\n      : 'No Email';\n\n  const phoneDigits = parsed.phone ? String(parsed.phone).replace(/\\D/g, '') : '';\n  const phone = phoneDigits;\n\n  const enrolledDate = parsed.enrolled_date\n    ? String(parsed.enrolled_date).trim() || null\n    : null;\n\n  const errors = [];\n  if (!studentId) errors.push('missing_student_id');\n  if (!name) errors.push('missing_name');\n  if (!city) errors.push('missing_city');\n  if (email !== 'No Email' && !emailRegex.test(email)) errors.push('invalid_email');\n  if (phoneDigits.length !== 10) errors.push('invalid_phone');\n  if (enrolledDate && !dateRegex.test(enrolledDate)) errors.push('invalid_enrolled_date');\n\n  return {\n    json: {\n      student_id: studentId,\n      name,\n      email,\n      phone,\n      course,\n      fee_paid: feePaid,\n      city,\n      enrolled_date: enrolledDate && dateRegex.test(enrolledDate) ? enrolledDate : null,\n      is_valid: errors.length === 0,\n      validation_errors: errors,\n    },\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "958ccce8-9343-4540-a29e-a338ddc54338",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "49d58695-825b-4292-9e4b-c9288cae47ef",
+              "leftValue": "={{ $json.is_valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1248,
+        0
+      ],
+      "id": "3a555c19-352f-416a-88b0-fb014340c50a",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        1472,
+        -96
+      ],
+      "id": "a2141ea4-e2ec-4fd0-9d66-b070bf3affed",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "name": "student_enrollment_valid.csv",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1kXA3Wy858sjZgC9jxn0KKTF751Mvz1Hm",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1696,
+        -96
+      ],
+      "id": "251f5f5b-7697-4a0e-8eed-2e549b9bac6a",
+      "name": "Upload file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "WJZy3d9zNxS7bKwT",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        1472,
+        96
+      ],
+      "id": "2c5739d4-622a-44d5-bf03-c97ed8276a3f",
+      "name": "Convert to File1"
+    },
+    {
+      "parameters": {
+        "name": "student_enrollment_invalid.csv",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1kXA3Wy858sjZgC9jxn0KKTF751Mvz1Hm"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1696,
+        96
+      ],
+      "id": "57170342-3934-46c2-b0a3-4e37130b464b",
+      "name": "Upload file1",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "WJZy3d9zNxS7bKwT",
+          "name": "Google Drive account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Drive Trigger": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Convert to File1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File1": {
+      "main": [
+        [
+          {
+            "node": "Upload file1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8f82aa1d-123c-41d8-82e4-f11b158f4d21",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1e306de25c82bfaa982872127c746edfd28efb1ba950b5d90f97abb7b0d0b9d8"
+  },
+  "nodeGroups": [],
+  "id": "CnIuqOXXGZQFg740",
+  "tags": []
+}

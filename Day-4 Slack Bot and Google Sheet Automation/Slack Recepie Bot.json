@@ -1,0 +1,184 @@
+{
+  "name": "Slack Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "trigger": [
+          "message"
+        ],
+        "channelId": {
+          "__rl": true,
+          "value": "C0D03DYECKU",
+          "mode": "list",
+          "cachedResultName": "my-n8n-automation"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.slackTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "da2277ac-f308-4c66-ab32-924d4b6d199f",
+      "name": "Slack Trigger",
+      "webhookId": "1bb8f69f-ca60-4460-b8c0-3d79628bced4",
+      "credentials": {
+        "slackApi": {
+          "id": "k4MtJGPyT7gIDTyw",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "688b5786-d4a5-496a-b2d8-c0cd25abf43e",
+              "leftValue": "={{ $json.bot_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notExists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        224,
+        0
+      ],
+      "id": "721ffe3b-9a8a-4422-a468-147f44032dc6",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "={{ $('Slack Trigger').item.json.text }}"
+            },
+            {
+              "role": "system",
+              "content": "You are a Indian Chef. For the received Menu item, provide the Ingredients to prepare the menu.\n\nIf the provided input is not a Menu item, return gracefuly with proper message asking to input a food item.\n\nProvide the output briefly."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        -96
+      ],
+      "id": "2b76005e-55f0-413d-ac8a-fdcac39b61fb",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "d1IgfpW0DqqdrPwB",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0D03DYECKU",
+          "mode": "list",
+          "cachedResultName": "my-n8n-automation"
+        },
+        "text": "={{ $json.output[0].content[0].text }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        800,
+        -96
+      ],
+      "id": "908ea7d3-43b1-4946-9b78-f63be736c783",
+      "name": "Send a message",
+      "webhookId": "d1f793f0-da03-409b-ac0c-bd917562194b",
+      "credentials": {
+        "slackApi": {
+          "id": "k4MtJGPyT7gIDTyw",
+          "name": "Slack account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Slack Trigger": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8ac41d8e-cdc5-441c-a986-64338f7c6bc4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1e306de25c82bfaa982872127c746edfd28efb1ba950b5d90f97abb7b0d0b9d8"
+  },
+  "nodeGroups": [],
+  "id": "GzuiY0JZZeQKZME0",
+  "tags": []
+}
